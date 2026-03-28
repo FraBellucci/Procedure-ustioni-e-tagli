@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosa Fai Adesso? Ustioni e Tagli</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 800px;
+            height: 550px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 16px 24px 12px 24px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Intro */
+        #intro-screen {
+            position: absolute;
+            inset: 0;
+            background: white;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 32px 40px;
+            text-align: center;
+            z-index: 999;
+        }
+        .intro-icon { font-size: 48px; line-height: 1; }
+        .intro-title { font-size: 20px; font-weight: bold; color: #2c3e50; line-height: 1.3em; }
+        .intro-desc { font-size: 13px; color: #34495e; line-height: 1.6em; max-width: 560px; }
+        .intro-rules {
+            background: #fff4f2;
+            border-left: 4px solid #e74c3c;
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-size: 12px;
+            color: #34495e;
+            line-height: 1.7em;
+            text-align: left;
+            max-width: 560px;
+            width: 100%;
+        }
+        .btn-start {
+            margin-top: 6px;
+            padding: 11px 36px;
+            font-size: 14px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #e74c3c;
+            color: white;
+            transition: background 0.2s;
+        }
+        .btn-start:hover { background: #c0392b; }
+
+        .header { text-align: center; margin-bottom: 6px; }
+        h1 { font-size: 17px; color: #2c3e50; margin-bottom: 2px; line-height: 1.2em; }
+        .subtitle { font-size: 12px; color: #7f8c8d; line-height: 1.2em; }
+
+        /* Situazione corrente */
+        .situation-box {
+            background: #fff4f2;
+            border-left: 4px solid #e74c3c;
+            border-radius: 6px;
+            padding: 8px 14px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #2c3e50;
+            line-height: 1.4em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .situation-icon { font-size: 24px; flex-shrink: 0; }
+        .situation-label { font-size: 10px; color: #e74c3c; font-weight: bold; text-transform: uppercase; }
+
+        /* Progress situazioni */
+        .progress-bar {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .progress-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: #ecf0f1;
+            transition: background 0.3s;
+        }
+        .progress-dot.active { background: #e74c3c; }
+        .progress-dot.done   { background: #27ae60; }
+
+        /* Layout colonne */
+        .game-area {
+            display: flex;
+            gap: 16px;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .col-label {
+            font-size: 11px;
+            font-weight: bold;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+            line-height: 1.2em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .source-col { flex: 1; display: flex; flex-direction: column; }
+        .source-list { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+
+        .target-col { flex: 1; display: flex; flex-direction: column; }
+        .slots-list { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+
+        /* Carte */
+        .card {
+            background: #f0f3ff;
+            border: 2px solid #c5cae9;
+            border-radius: 6px;
+            padding: 7px 12px;
+            font-size: 12px;
+            line-height: 1.2em;
+            color: #2c3e50;
+            cursor: grab;
+            transition: all 0.2s;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card:hover { border-color: #e74c3c; background: #fff4f2; }
+        .card.dragging { opacity: 0.4; cursor: grabbing; }
+        .card.correct  { border-color: #27ae60; background: #d4edda; color: #155724; cursor: default; }
+        .card.wrong    { border-color: #e74c3c; background: #f8d7da; color: #721c24; }
+        .card.placed   { opacity: 0.3; pointer-events: none; }
+        .card-icon { font-size: 15px; flex-shrink: 0; }
+
+        /* Slot */
+        .slot {
+            border: 2px dashed #c5cae9;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 12px;
+            line-height: 1.2em;
+            color: #aaa;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 36px;
+            transition: all 0.2s;
+        }
+        .slot.drag-over { border-color: #e74c3c; background: #fff4f2; }
+        .slot.filled    { border-style: solid; color: #2c3e50; }
+        .slot.correct   { border-color: #27ae60; background: #d4edda; color: #155724; }
+        .slot.wrong     { border-color: #e74c3c; background: #f8d7da; color: #721c24; }
+
+        .slot-number {
+            font-weight: bold;
+            color: #e74c3c;
+            font-size: 14px;
+            flex-shrink: 0;
+            width: 18px;
+            text-align: center;
+        }
+        .slot.correct .slot-number,
+        .slot.wrong   .slot-number { color: inherit; }
+
+        /* Bottoni */
+        .btn-row {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .btn {
+            padding: 8px 24px;
+            font-size: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            line-height: 1.2em;
+        }
+        .btn-primary { background: #e74c3c; color: white; }
+        .btn-primary:hover { background: #c0392b; }
+        .btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-secondary { background: #ecf0f1; color: #555; }
+        .btn-secondary:hover { background: #dde1e4; }
+
+        .global-feedback {
+            display: none;
+            font-size: 12px;
+            line-height: 1.3em;
+            text-align: center;
+            padding: 6px 14px;
+            border-radius: 6px;
+            margin-top: 6px;
+        }
+        .global-feedback.correct-fb { display: block; background: #d4edda; color: #155724; border: 1px solid #27ae60; }
+        .global-feedback.wrong-fb   { display: block; background: #f8d7da; color: #721c24; border: 1px solid #e74c3c; }
+
+        /* Overlay finale */
+        #overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(255,255,255,0.96);
+            border-radius: 12px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            text-align: center;
+            padding: 28px 40px;
+            z-index: 100;
+        }
+        #overlay.show { display: flex; }
+        .overlay-icon { font-size: 48px; }
+        .overlay-title { font-size: 18px; font-weight: bold; color: #2c3e50; }
+        .overlay-msg { font-size: 12px; color: #34495e; line-height: 1.6em; max-width: 540px; }
+        .btn-retry {
+            padding: 10px 30px; font-size: 13px; font-weight: bold;
+            border: none; border-radius: 8px; cursor: pointer;
+            background: #e74c3c; color: white;
+        }
+        .btn-retry:hover { background: #c0392b; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Intro -->
+    <div id="intro-screen">
+        <div class="intro-icon">🩹</div>
+        <div class="intro-title">Cosa Fai Adesso? — Ustioni e Tagli</div>
+        <div class="intro-desc">
+            Quando succede un infortunio al bar, i secondi contano. Sapere già qual è la sequenza corretta di azioni può fare la differenza tra una ferita lieve e una complicazione seria.
+        </div>
+        <div class="intro-rules">
+            <strong>Come funziona:</strong><br>
+            🚨 Ti viene descritta una situazione di infortunio reale<br>
+            🃏 A sinistra trovi i passi da seguire in ordine sparso<br>
+            🖱️ Trascinali negli slot numerati a destra nell'ordine corretto<br>
+            🎯 2 situazioni in totale — ustione da vapore e taglio con vetro
+        </div>
+        <button class="btn-start" onclick="startGame()">Inizia l'esercizio →</button>
+    </div>
+
+    <div class="header">
+        <h1>🩹 Cosa Fai Adesso? — Ustioni e Tagli</h1>
+        <div class="subtitle">Metti in ordine i passi corretti per gestire l'infortunio</div>
+    </div>
+
+    <div class="progress-bar" id="progress-bar"></div>
+
+    <div class="situation-box" id="situation-box">
+        <span class="situation-icon" id="situation-icon"></span>
+        <div>
+            <div class="situation-label" id="situation-label"></div>
+            <div id="situation-text"></div>
+        </div>
+    </div>
+
+    <div class="game-area" id="game-area">
+        <div class="source-col">
+            <div class="col-label">Passi (in ordine casuale)</div>
+            <div class="source-list" id="source-list"></div>
+        </div>
+        <div class="target-col">
+            <div class="col-label">Sequenza corretta</div>
+            <div class="slots-list" id="slots-list"></div>
+        </div>
+    </div>
+
+    <div class="global-feedback" id="global-feedback"></div>
+
+    <div class="btn-row" id="btn-row">
+        <button class="btn btn-primary" id="verify-btn" onclick="verify()" disabled>Verifica</button>
+        <button class="btn btn-secondary" id="reset-btn" onclick="resetSituation()">Ricomincia</button>
+    </div>
+
+    <!-- Overlay finale -->
+    <div id="overlay">
+        <div class="overlay-icon">🎉</div>
+        <div class="overlay-title">Hai completato entrambe le situazioni!</div>
+        <div class="overlay-msg" id="overlay-msg"></div>
+        <button class="btn-retry" onclick="location.reload()">Riprova</button>
+    </div>
+
+</div>
+
+<script>
+    function startGame() {
+        document.getElementById('intro-screen').style.display = 'none';
+    }
+
+    const situations = [
+        {
+            id: 'vapore',
+            icon: '♨️',
+            label: 'Situazione 1 di 2',
+            text: 'Ti sei ustionato il polso con il beccuccio vapore della macchina del caffè. La pelle è arrossata e brucia.',
+            steps: [
+                { id: 0, icon: '🚿', text: 'Raffredda subito la zona con acqua corrente fredda per 10-15 minuti' },
+                { id: 1, icon: '🧴', text: 'Non applicare ghiaccio, burro o altri rimedi casalinghi sulla zona ustionata' },
+                { id: 2, icon: '🩹', text: 'Copri l\'ustione con una garza sterile non aderente' },
+                { id: 3, icon: '👔', text: 'Avvisa il responsabile e segnala l\'infortunio' },
+                { id: 4, icon: '🏥', text: 'Se l\'ustione è estesa o profonda, chiama il 118 o vai al pronto soccorso' },
+            ],
+            correctOrder: [0, 1, 2, 3, 4],
+            successMsg: '✅ Corretto! Acqua corrente fredda per 10-15 minuti è il primo e più importante intervento. Mai ghiaccio o burro — peggiorano il danno. Poi garza sterile, segnalazione e valutazione medica se necessario.'
+        },
+        {
+            id: 'vetro',
+            icon: '🪟',
+            label: 'Situazione 2 di 2',
+            text: 'Un bicchiere si è rotto e ti sei tagliato la mano. La ferita sanguina abbondantemente.',
+            steps: [
+                { id: 0, icon: '🧤', text: 'Indossa guanti monouso prima di toccare la ferita (se disponibili)' },
+                { id: 1, icon: '🩸', text: 'Applica pressione diretta sulla ferita con una garza o panno pulito' },
+                { id: 2, icon: '🔍', text: 'Non rimuovere eventuali frammenti di vetro conficcati — rischio emorragia' },
+                { id: 3, icon: '📞', text: 'Se il sanguinamento non si ferma entro pochi minuti, chiama il 118' },
+                { id: 4, icon: '👔', text: 'Avvisa il responsabile e compila il registro infortuni' },
+            ],
+            correctOrder: [0, 1, 2, 3, 4],
+            successMsg: '✅ Corretto! Prima i guanti per proteggerti, poi pressione diretta sulla ferita. Mai togliere vetri conficcati. Se il sanguinamento non cede, è un\'emergenza medica. Segnala sempre l\'infortunio al responsabile.'
+        }
+    ];
+
+    let currentSit = 0;
+    let slotData = [];
+    let draggedId = null;
+    let verified = false;
+    let totalErrors = 0;
+
+    function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+    function buildProgress() {
+        const bar = document.getElementById('progress-bar');
+        bar.innerHTML = '';
+        situations.forEach((_, i) => {
+            const dot = document.createElement('div');
+            dot.className = 'progress-dot' + (i < currentSit ? ' done' : i === currentSit ? ' active' : '');
+            bar.appendChild(dot);
+        });
+    }
+
+    function loadSituation() {
+        verified = false;
+        const sit = situations[currentSit];
+        slotData = new Array(sit.steps.length).fill(null);
+
+        document.getElementById('situation-icon').textContent = sit.icon;
+        document.getElementById('situation-label').textContent = sit.label;
+        document.getElementById('situation-text').textContent = sit.text;
+
+        buildProgress();
+        buildCards();
+        buildSlots();
+
+        document.getElementById('global-feedback').className = 'global-feedback';
+        document.getElementById('global-feedback').textContent = '';
+        document.getElementById('verify-btn').disabled = true;
+    }
+
+    function buildCards() {
+        const list = document.getElementById('source-list');
+        list.innerHTML = '';
+        const sit = situations[currentSit];
+        const shuffled = shuffle(sit.steps);
+
+        shuffled.forEach(step => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.id = 'card-' + step.id;
+            card.draggable = true;
+            card.innerHTML = `<span class="card-icon">${step.icon}</span><span>${step.text}</span>`;
+
+            card.addEventListener('dragstart', () => {
+                draggedId = step.id;
+                setTimeout(() => card.classList.add('dragging'), 0);
+            });
+            card.addEventListener('dragend', () => card.classList.remove('dragging'));
+            list.appendChild(card);
+        });
+    }
+
+    function buildSlots() {
+        const list = document.getElementById('slots-list');
+        list.innerHTML = '';
+        const sit = situations[currentSit];
+
+        sit.steps.forEach((_, i) => {
+            const slot = document.createElement('div');
+            slot.className = 'slot';
+            slot.id = 'slot-' + i;
+            slot.innerHTML = `<span class="slot-number">${i + 1}</span><span class="slot-content">Trascina qui il passo ${i + 1}</span>`;
+
+            slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('drag-over'); });
+            slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+            slot.addEventListener('drop', e => {
+                e.preventDefault();
+                slot.classList.remove('drag-over');
+                handleDrop(i, slot);
+            });
+            list.appendChild(slot);
+        });
+    }
+
+    function handleDrop(slotIndex, slotEl) {
+        if (verified || draggedId === null) return;
+        const sit = situations[currentSit];
+        const step = sit.steps.find(s => s.id === draggedId);
+        if (!step) return;
+
+        // Se lo slot era già occupato, libera il vecchio step
+        const oldStepId = slotData[slotIndex];
+        if (oldStepId !== null) {
+            const oldCard = document.getElementById('card-' + oldStepId);
+            if (oldCard) oldCard.classList.remove('placed');
+        }
+
+        // Se questo step era già in un altro slot, libera quello slot
+        const prevSlot = slotData.indexOf(draggedId);
+        if (prevSlot !== -1 && prevSlot !== slotIndex) {
+            slotData[prevSlot] = null;
+            const prevSlotEl = document.getElementById('slot-' + prevSlot);
+            prevSlotEl.className = 'slot';
+            prevSlotEl.innerHTML = `<span class="slot-number">${prevSlot + 1}</span><span class="slot-content">Trascina qui il passo ${prevSlot + 1}</span>`;
+        }
+
+        slotData[slotIndex] = draggedId;
+        slotEl.className = 'slot filled';
+        slotEl.innerHTML = `<span class="slot-number">${slotIndex + 1}</span><span class="card-icon">${step.icon}</span><span>${step.text}</span>`;
+
+        document.getElementById('card-' + draggedId).classList.add('placed');
+        draggedId = null;
+
+        // Abilita verifica se tutti gli slot sono pieni
+        document.getElementById('verify-btn').disabled = slotData.includes(null);
+    }
+
+    function verify() {
+        verified = true;
+        const sit = situations[currentSit];
+        let allCorrect = true;
+
+        sit.steps.forEach((_, i) => {
+            const slotEl = document.getElementById('slot-' + i);
+            const step = sit.steps.find(s => s.id === slotData[i]);
+            if (slotData[i] === sit.correctOrder[i]) {
+                slotEl.classList.add('correct');
+                if (step) document.getElementById('card-' + step.id).classList.add('correct');
+            } else {
+                slotEl.classList.add('wrong');
+                if (step) document.getElementById('card-' + step.id).classList.add('wrong');
+                allCorrect = false;
+            }
+        });
+
+        const fb = document.getElementById('global-feedback');
+        if (allCorrect) {
+            fb.textContent = sit.successMsg;
+            fb.className = 'global-feedback correct-fb';
+            document.getElementById('verify-btn').disabled = true;
+            document.getElementById('reset-btn').textContent = currentSit < situations.length - 1 ? 'Prossima situazione →' : 'Vedi risultati';
+            document.getElementById('reset-btn').onclick = nextSituation;
+        } else {
+            totalErrors++;
+            fb.textContent = '❌ Ordine non corretto — i passi in rosso sono nel posto sbagliato. Riprova!';
+            fb.className = 'global-feedback wrong-fb';
+            setTimeout(resetSituation, 1200);
+        }
+    }
+
+    function resetSituation() {
+        loadSituation();
+    }
+
+    function nextSituation() {
+        currentSit++;
+        if (currentSit >= situations.length) {
+            showResults();
+        } else {
+            loadSituation();
+            document.getElementById('reset-btn').textContent = 'Ricomincia';
+            document.getElementById('reset-btn').onclick = resetSituation;
+        }
+    }
+
+    function showResults() {
+        document.getElementById('overlay').classList.add('show');
+        let msg = '';
+        if (totalErrors === 0) {
+            msg = '🎉 Perfetto! Hai ricostruito entrambe le sequenze al primo tentativo. Conoscere questi passi a memoria può fare la differenza in una situazione reale di emergenza.';
+        } else if (totalErrors <= 2) {
+            msg = `👏 Bene! Hai completato entrambe le situazioni con ${totalErrors} errori. Ripassaci sopra per fissare la sequenza corretta — in caso di infortunio reale non c'è tempo per ripensarci.`;
+        } else {
+            msg = `📚 Hai fatto ${totalErrors} errori. Le procedure di primo intervento per ustioni e tagli vanno memorizzate con cura — rileggi il modulo e riprova!`;
+        }
+        document.getElementById('overlay-msg').textContent = msg;
+    }
+
+    loadSituation();
+</script>
+</body>
+</html>
